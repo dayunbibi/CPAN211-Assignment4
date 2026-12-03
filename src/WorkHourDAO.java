@@ -119,45 +119,67 @@ public class WorkHourDAO {
 
         return null;
     }
+    // Update an existing work hour entry using its ID
     public String updateWorkEntry(int id, WorkHourEntry entry) {
-    	String sql = "Update into WorkHours (Name, Role, Hours) VALUES (?, ?, ?) Where id= ?";
-    	try {
+
+        String sql = "UPDATE WorkHours SET Name = ?, Role = ?, Hours = ? WHERE ID = ?";
+
+        try {
             Connection conn = DatabaseConnection.getConnection();
+
             if (conn == null) {
                 return "Database connection failed.";
             }
-        PreparedStatement statement = conn.prepareStatement(sql);
-       	statement.setString(1, entry.getName());
-    	statement.setString(2, entry.getRole());
-    	statement.setDouble(3, entry.getHours());
-    	statement.setInt(4, id);
-    	int rows=statement.executeUpdate();
-    	if (rows > 0) {
-    		return "Work entry was updated successfully";
-    	}
-    	return "No entry was updated as id was not found "+id;
-    	} catch (SQLException e) {
-          return "Error updating work hour: " + e.getMessage();
-    	
-    }
-  }
-    public String removeWorkEntry(int id) {
-    	String sql = "Remove from workEntry where ID =?";
-    	try {
-            Connection conn = DatabaseConnection.getConnection();
-        if (conn == null) {
-            return "Database connection failed.";
+
+            PreparedStatement statement = conn.prepareStatement(sql);
+
+            statement.setString(1, entry.getName());
+            statement.setString(2, entry.getRole());
+            statement.setDouble(3, entry.getHours());
+            statement.setInt(4, id);
+
+            int rows = statement.executeUpdate();
+
+            statement.close();
+            conn.close();
+
+            if (rows > 0) {
+                return "Work entry was updated successfully.";
+            }
+            return "No entry was updated. ID not found: " + id;
+
+        } catch (SQLException e) {
+            return "Error updating work hour: " + e.getMessage();
         }
-        PreparedStatement statement = conn.prepareStatement(sql);
-        statement.setInt(1, id);
-    	int row = statement.executeUpdate();
-    	if (row > 0) {
-    		return "Work entry was updated successfully";
-    	}
-    	return "No entry was updated as id was not found "+id;
-    	} catch (SQLException e) {
-          return "Error deleting work hour: " + e.getMessage();
     }
+
+    // Remove a work hour entry using its ID
+    public String removeWorkEntry(int id) {
+
+        String sql = "DELETE FROM WorkHours WHERE ID = ?";
+
+        try {
+            Connection conn = DatabaseConnection.getConnection();
+
+            if (conn == null) {
+                return "Database connection failed.";
+            }
+
+            PreparedStatement statement = conn.prepareStatement(sql);
+            statement.setInt(1, id);
+
+            int rows = statement.executeUpdate();
+
+            statement.close();
+            conn.close();
+
+            if (rows > 0) {
+                return "Work entry was removed successfully.";
+            }
+            return "No entry was removed. ID not found: " + id;
+
+        } catch (SQLException e) {
+            return "Error deleting work hour: " + e.getMessage();
+        }
     }
 }
-
