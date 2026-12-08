@@ -35,7 +35,7 @@ public class EmployeesAPP extends Application {
 
     private String outputText = "";
 
-//     @Override
+    @Override
     public void start(Stage primaryStage) {
 
         // Text Fields
@@ -112,17 +112,32 @@ public class EmployeesAPP extends Application {
                 String role = tfRole.getText().trim();
                 String hours = tfHours.getText().trim();
 
+                // Check empty fields before updating
+                if (name.isEmpty() || role.isEmpty() || hours.isEmpty()) {
+                    addOutput("Please fill all fields.");
+                    return;
+                }
+
+                // Check hours is a number (stops the app from crashing)
+                if (!isNumber(hours)) {
+                    addOutput("Hours must be numeric.");
+                    return;
+                }
+
                 WorkHourEntry updatedEntry =
                         new WorkHourEntry(
                                 selected.getId(),
                                 name,
                                 role,
-                                Double.parseDouble(hours));
+                                toNumber(hours));
 
                 addOutput(
                         dao.updateWorkEntry(
                                 selected.getId(),
                                 updatedEntry));
+
+                // Show the new values in the table
+                loadTable();
             } else {
                 addOutput("Select a row to update.");
             }
@@ -140,7 +155,8 @@ public class EmployeesAPP extends Application {
                         dao.removeWorkEntry(
                                 selected.getId()));
 
-                table.getItems().remove(selected);
+                // Reload so the table matches the database
+                loadTable();
             } else {
                 addOutput("Select a row to delete.");
             }
@@ -148,14 +164,20 @@ public class EmployeesAPP extends Application {
 
         // Load
         btLoad.setOnAction(e -> {
-
-            table.getItems().clear();
-
-            table.getItems().addAll(
-                    dao.getAllWorkHours());
-
-            addOutput("Data loaded.");
+            loadTable();
+            addOutput("Data loaded: " + table.getItems().size() + " entries.");
         });
+
+        // When a row is clicked, copy its values into the text fields
+        // so the user can edit them and press Update
+        table.getSelectionModel().selectedItemProperty().addListener(
+                (obs, oldRow, newRow) -> {
+                    if (newRow != null) {
+                        tfName.setText(newRow.getName());
+                        tfRole.setText(newRow.getRole());
+                        tfHours.setText(String.valueOf(newRow.getHours()));
+                    }
+                });
 
         // Main Layout
         VBox root = new VBox(15);
@@ -175,6 +197,12 @@ public class EmployeesAPP extends Application {
         primaryStage.setTitle("Employee Hours Management System");
         primaryStage.setScene(scene);
         primaryStage.show();
+    }
+
+    // Get all rows from the database and show them in the table
+    private void loadTable() {
+        table.getItems().clear();
+        table.getItems().addAll(dao.getAllWorkHours());
     }
 
     private void addOutput(String line) {
@@ -199,12 +227,12 @@ public class EmployeesAPP extends Application {
                 return;
             }
 
-            if (!isInteger(hours)) {
+            if (!isNumber(hours)) {
                 addOutput("Hours must be numeric.");
                 return;
             }
 
-            int hoursWorked = toInteger(hours);
+            double hoursWorked = toNumber(hours);
 
             WorkHourEntry entry =
                     new WorkHourEntry(
@@ -219,17 +247,21 @@ public class EmployeesAPP extends Application {
             tfName.clear();
             tfRole.clear();
             tfHours.clear();
+
+            // Show the new row in the table
+            loadTable();
         }
     }
 
-    private boolean isInteger(String text) {
+    // Hours can have decimals (e.g. 6.5), so check for a double, not an int
+    private boolean isNumber(String text) {
 
         Scanner scanner = new Scanner(text);
 
         boolean result = false;
 
-        if (scanner.hasNextInt()) {
-            scanner.nextInt();
+        if (scanner.hasNextDouble()) {
+            scanner.nextDouble();
             result = !scanner.hasNext();
         }
 
@@ -238,11 +270,11 @@ public class EmployeesAPP extends Application {
         return result;
     }
 
-    private int toInteger(String text) {
+    private double toNumber(String text) {
 
         Scanner scanner = new Scanner(text);
 
-        int number = scanner.nextInt();
+        double number = scanner.nextDouble();
 
         scanner.close();
 
